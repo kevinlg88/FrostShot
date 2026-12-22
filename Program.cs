@@ -68,6 +68,10 @@ class Bandeja : ApplicationContext
     BarraGravacao? _barra;
     bool _ocupado;
     string? _ultimoVideo;
+    readonly System.Windows.Forms.Timer _relogioAtualizacao = new() { Interval = 15000 };
+    DateTime _proximaBusca = DateTime.UtcNow.AddSeconds(10);
+    bool _buscando;
+    (string Arquivo, Version Versao)? _pronta;
 
     public Bandeja(EventWaitHandle chamada)
     {
@@ -82,6 +86,10 @@ class Bandeja : ApplicationContext
         var inicio = new ToolStripMenuItem("Iniciar com o Windows") { Checked = IniciaComWindows(), CheckOnClick = true };
         inicio.CheckedChanged += (_, _) => MudarInicio(inicio.Checked);
         menu.Items.Add(inicio);
+        var sozinho = new ToolStripMenuItem("Atualizar sozinho") { Checked = _config.AtualizarSozinho, CheckOnClick = true };
+        sozinho.CheckedChanged += (_, _) => { _config.AtualizarSozinho = sozinho.Checked; _config.Salvar(); };
+        menu.Items.Add(sozinho);
+        menu.Items.Add($"Procurar atualização (versão {Atualizador.Atual})", null, (_, _) => _ = Procurar(true));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Sair", null, (_, _) => Sair());
         _icone = new NotifyIcon { Icon = CriarIcone(false), Text = "FrostShot", ContextMenuStrip = menu, Visible = true };
@@ -90,7 +98,69 @@ class Bandeja : ApplicationContext
         _atalhos.Print += () => Abrir(false);
         _atalhos.Video += AlternarVideo;
         ThreadPool.RegisterWaitForSingleObject(chamada, (_, _) => _tela.BeginInvoke(() => Abrir(false)), null, -1, false);
+        AvisarSeAtualizou();
+        _relogioAtualizacao.Tick += (_, _) => CuidarDaAtualizacao();
+        _relogioAtualizacao.Start();
         if (!_atalhos.Ok) Avisar("Outro programa está usando a tecla PrintScreen. Feche-o e abra o FrostShot de novo.");
+    }
+
+    bool Livre => _overlay == null && _gravador == null && Application.OpenForms.Count == 0;
+
+    void AvisarSeAtualizou()
+    {
+        string atual = Atualizador.Atual.ToString();
+        if (_config.UltimaVersao == atual) return;
+        if (_config.UltimaVersao != "") Avisar($"FrostShot atualizado para a versão {atual}.");
+        _config.UltimaVersao = atual;
+        _config.Salvar();
+    }
+
+    void CuidarDaAtualizacao()
+    {
+        if (_pronta is { } p)
+        {
+            if (Livre) InstalarAtualizacao(p.Arquivo, p.Versao);
+            return;
+        }
+        if (_config.AtualizarSozinho && Atualizador.Instalado && DateTime.UtcNow >= _proximaBusca) _ = Procurar(false);
+    }
+
+    async Task Procurar(bool pedido)
+    {
+        if (_buscando) return;
+        _buscando = true;
+        _proximaBusca = DateTime.UtcNow.AddHours(4);
+        try
+        {
+            var nova = await Atualizador.Procurar();
+            if (nova == null)
+            {
+                if (pedido) Avisar($"Você já está na versão mais nova, a {Atualizador.Atual}.");
+                return;
+            }
+            if (!Atualizador.Instalado)
+            {
+                if (pedido) Avisar($"Existe a versão {nova.Versao}. Esta cópia não foi instalada, então baixe pelo GitHub.");
+                return;
+            }
+            if (!pedido && _config.VersaoTentada == nova.Versao.ToString()) return;
+            if (pedido) Avisar($"Baixando a versão {nova.Versao}. O FrostShot reabre sozinho.");
+            _pronta = (await Atualizador.Baixar(nova), nova.Versao);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or KeyNotFoundException)
+        {
+            if (pedido) Avisar("Não consegui buscar a atualização agora. Tente mais tarde.");
+        }
+        finally { _buscando = false; }
+    }
+
+    void InstalarAtualizacao(string arquivo, Version versao)
+    {
+        _pronta = null;
+        _config.VersaoTentada = versao.ToString();
+        _config.Salvar();
+        try { Atualizador.Instalar(arquivo, IniciaComWindows()); }
+        catch (System.ComponentModel.Win32Exception) { Avisar("Não consegui abrir o instalador da atualização."); }
     }
 
     void Avisar(string texto)
@@ -245,6 +315,7 @@ class Bandeja : ApplicationContext
     async void Sair()
     {
         if (_gravador != null) await PararGravacao();
+        _relogioAtualizacao.Stop();
         _icone.Visible = false;
         _icone.Dispose();
         _atalhos.Dispose();

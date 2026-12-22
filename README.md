@@ -10,6 +10,8 @@ O instalador não tem assinatura digital, então o Windows pode mostrar "O Windo
 
 Na primeira gravação, se o PC não tiver o [ffmpeg](https://ffmpeg.org), o programa oferece a instalação. Para prints ele não é necessário.
 
+O FrostShot procura versões novas no GitHub ao abrir e a cada 4 horas, e se atualiza sozinho quando não está em uso. Dá para desligar em **Atualizar sozinho**, no menu do ícone perto do relógio.
+
 ## Print: `PrintScreen`
 
 Arraste para escolher a área e use a barra que aparece embaixo.

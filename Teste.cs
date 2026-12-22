@@ -14,12 +14,34 @@ static class Teste
         try
         {
             if (args[1] == "editor") Editor(pasta, saida);
+            else if (args[1] == "atualizar") Atualizar(pasta, saida);
             else if (args[1] == "icone")
                 foreach (int t in new[] { 16, 24, 32, 48, 256 })
                     using (var b = Bandeja.DesenharIcone(t, false)) b.Save(Path.Combine(pasta, $"icone{t}.png"));
             else Video(pasta, saida, args[1], args.Skip(3).Select(int.Parse).ToArray());
         }
         catch (Exception ex) { saida.WriteLine("ERRO " + ex); }
+    }
+
+    static void Atualizar(string pasta, StreamWriter saida)
+    {
+        using var rede = new HttpClient();
+        rede.DefaultRequestHeaders.UserAgent.ParseAdd("FrostShot");
+        using var json = System.Text.Json.JsonDocument.Parse(rede.GetStringAsync("https://api.github.com/repos/kevinlg88/FrostShot/releases/latest").Result);
+        var publicada = Atualizador.Ler(json.RootElement, new Version(0, 0, 1))!;
+        saida.WriteLine($"versao antiga ve: {publicada.Versao}");
+        saida.WriteLine($"mesma versao ve nada: {Atualizador.Ler(json.RootElement, publicada.Versao) == null}");
+        saida.WriteLine($"versao maior ve nada: {Atualizador.Ler(json.RootElement, new Version(99, 0, 0)) == null}");
+        string arquivo = Task.Run(() => Atualizador.Baixar(publicada)).Result;
+        saida.WriteLine($"baixou e conferiu: {File.Exists(arquivo)}");
+        using (var f = new FileStream(arquivo, FileMode.Open)) { f.Position = 5000; f.WriteByte(1); f.WriteByte(2); f.WriteByte(3); }
+        saida.WriteLine($"adulterado recusado: {!Atualizador.Confere(arquivo, publicada.Sha256)}");
+        try
+        {
+            _ = Task.Run(() => Atualizador.Baixar(publicada with { Sha256 = new string('0', 64) })).Result;
+            saida.WriteLine("ERRO aceitou digest errado");
+        }
+        catch (AggregateException ex) { saida.WriteLine($"digest errado recusado: {ex.InnerException is InvalidDataException}, arquivo apagado: {!File.Exists(arquivo)}"); }
     }
 
     static void Editor(string pasta, StreamWriter saida)

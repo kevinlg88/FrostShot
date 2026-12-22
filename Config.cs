@@ -12,6 +12,9 @@ class Config
     public bool SomDoPc { get; set; } = true;
     public bool Microfone { get; set; }
     public int Fps { get; set; } = 60;
+    public bool AtualizarSozinho { get; set; } = true;
+    public string UltimaVersao { get; set; } = "";
+    public string VersaoTentada { get; set; } = "";
 
     static string Pasta => Environment.GetEnvironmentVariable("FROSTSHOT_PASTA")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FrostShot");
