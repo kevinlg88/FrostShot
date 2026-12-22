@@ -38,3 +38,7 @@ Usa a placa NVIDIA quando existe e o processador nos outros casos.
 Com o SDK do .NET 10 e o Inno Setup 6: `powershell -ExecutionPolicy Bypass -File gerar-instalador.ps1`. O instalador sai na pasta `saida`.
 
 Requer Windows 10 (1903) ou mais novo, 64 bits.
+
+## Licença
+
+[MIT](LICENSE). Os componentes de terceiros estão em [LICENCAS-DE-TERCEIROS.txt](LICENCAS-DE-TERCEIROS.txt).
