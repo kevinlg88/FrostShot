@@ -155,7 +155,7 @@ class Bandeja : ApplicationContext
         }
         if (Gravador.AcharFfmpeg() == null)
         {
-            Avisar("Não achei o ffmpeg, que faz a gravação. Instale com: winget install Gyan.FFmpeg");
+            OferecerFfmpeg();
             return;
         }
         var g = _gravador = new Gravador(area, _config);
@@ -170,6 +170,14 @@ class Bandeja : ApplicationContext
         _icone.Icon = CriarIcone(true);
         await Task.Delay(150);
         await Task.Run(g.Iniciar);
+    }
+
+    void OferecerFfmpeg()
+    {
+        var resposta = MessageBox.Show("Para gravar vídeo, o FrostShot precisa do ffmpeg, um programa gratuito que não está neste PC.\n\nQuer instalar agora pelo winget, o instalador do Windows? Quando terminar, é só gravar de novo.", "FrostShot", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (resposta != DialogResult.Yes) return;
+        try { Process.Start(new ProcessStartInfo("winget", "install --id Gyan.FFmpeg -e") { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception) { Avisar("Não achei o winget. Baixe o ffmpeg em ffmpeg.org e coloque no PATH."); }
     }
 
     async Task AlternarPausa()
@@ -245,9 +253,16 @@ class Bandeja : ApplicationContext
 
     static Icon CriarIcone(bool gravando)
     {
-        using var b = new Bitmap(32, 32);
+        using var b = DesenharIcone(32, gravando);
+        return Icon.FromHandle(b.GetHicon());
+    }
+
+    public static Bitmap DesenharIcone(int tamanho, bool gravando)
+    {
+        var b = new Bitmap(tamanho, tamanho);
         using (var g = Graphics.FromImage(b))
         {
+            g.ScaleTransform(tamanho / 32f, tamanho / 32f);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using var fundo = new SolidBrush(gravando ? Color.FromArgb(215, 45, 45) : Color.FromArgb(38, 92, 150));
             g.FillEllipse(fundo, 0, 0, 31, 31);
@@ -262,6 +277,6 @@ class Bandeja : ApplicationContext
                 g.Restore(estado);
             }
         }
-        return Icon.FromHandle(b.GetHicon());
+        return b;
     }
 }

@@ -14,6 +14,9 @@ static class Teste
         try
         {
             if (args[1] == "editor") Editor(pasta, saida);
+            else if (args[1] == "icone")
+                foreach (int t in new[] { 16, 24, 32, 48, 256 })
+                    using (var b = Bandeja.DesenharIcone(t, false)) b.Save(Path.Combine(pasta, $"icone{t}.png"));
             else Video(pasta, saida, args[1], args.Skip(3).Select(int.Parse).ToArray());
         }
         catch (Exception ex) { saida.WriteLine("ERRO " + ex); }

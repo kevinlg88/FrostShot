@@ -116,13 +116,26 @@ partial class Gravador
     void Morreu(Process p)
     {
         if (_parando || p != _ffmpeg) return;
-        if (_inicioVideo == null && !_semPlaca)
+        p.WaitForExit();
+        bool nadaGravado = !File.Exists(_videoAtual) || new FileInfo(_videoAtual).Length == 0;
+        if (nadaGravado && FfmpegAntigo())
+        {
+            Falhou?.Invoke("O ffmpeg deste PC é antigo. Atualize com: winget upgrade Gyan.FFmpeg");
+            return;
+        }
+        if (nadaGravado && !_semPlaca)
         {
             _semPlaca = true;
+            _inicioVideo = null;
             AbrirFfmpeg();
             return;
         }
         Falhou?.Invoke("A gravação parou sozinha.");
+    }
+
+    bool FfmpegAntigo()
+    {
+        lock (_registro) return _registro.ToString().Contains("No such filter: 'gfxcapture'");
     }
 
     void FecharTrecho()

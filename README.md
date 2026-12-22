@@ -1,13 +1,40 @@
 # FrostShot
 
-Print e gravação de vídeo da tela para Windows, no estilo do Flameshot, com vários monitores.
+Print e gravação de vídeo da tela para Windows, no estilo do [Flameshot](https://flameshot.org), feito para quem usa mais de um monitor.
 
-- `PrintScreen`: escolhe a área, anota, copia (`Ctrl+C` ou `Enter`), salva (`Ctrl+S`) ou fixa na tela (`F`).
-- `Shift+PrintScreen`: escolhe a área e grava (`Enter`). A mesma tecla para e salva em MP4.
-- `Ctrl+A`: monitor inteiro. Botão direito: cor. Roda do mouse: espessura.
+## Instalar
 
-Precisa do .NET 10 e do ffmpeg 8 ou mais novo (`winget install Gyan.FFmpeg`).
+Baixe o `FrostShot-Setup` na página de [Releases](https://github.com/kevinlg88/FrostShot/releases/latest) e abra. Não precisa ser administrador.
 
-Instalar ou atualizar: `powershell -ExecutionPolicy Bypass -File instalar.ps1`
+O instalador não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Nesse caso, clique em **Mais informações** e em **Executar assim mesmo**.
 
-Testes: `FrostShot.exe --teste editor <pasta>` e `FrostShot.exe --teste <nome> <pasta> x y largura altura [pausa] [animado] [sem barra]`.
+Na primeira gravação, se o PC não tiver o [ffmpeg](https://ffmpeg.org), o programa oferece a instalação. Para prints ele não é necessário.
+
+## Print: `PrintScreen`
+
+Arraste para escolher a área e use a barra que aparece embaixo.
+
+| Tecla | O que faz |
+|---|---|
+| `Enter` ou `Ctrl+C` | copia |
+| `Ctrl+S` | salva em PNG ou JPG |
+| `F` | fixa o print na tela |
+| `G` | grava vídeo da mesma área |
+| `Ctrl+A` | seleciona o monitor inteiro |
+| `P` `D` `A` `R` `C` | lápis, linha, seta, retângulo, círculo |
+| `M` `T` `N` `B` | marcador, texto, contador, pixelar |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | desfaz / refaz |
+| Botão direito | escolhe a cor |
+| Roda do mouse | muda a espessura |
+
+## Vídeo: `Shift+PrintScreen`
+
+Escolha a área e aperte `Enter`. A mesma tecla para e salva em MP4, já copiado para colar. Antes de gravar dá para ligar o som do PC, o microfone e escolher 30 ou 60 quadros por segundo.
+
+Usa a placa NVIDIA quando existe e o processador nos outros casos.
+
+## Compilar
+
+Com o SDK do .NET 10 e o Inno Setup 6: `powershell -ExecutionPolicy Bypass -File gerar-instalador.ps1`. O instalador sai na pasta `saida`.
+
+Requer Windows 10 (1903) ou mais novo, 64 bits.
